@@ -1,3 +1,5 @@
+import { inBounds } from '../utils/index.js';
+
 const NEIGHBOR_OFFSETS = [
   [-1, -1],
   [-1, 0],
@@ -9,15 +11,11 @@ const NEIGHBOR_OFFSETS = [
   [1, 1],
 ] as const;
 
-function isValidPosition(matrix: readonly string[][], r: number, c: number): boolean {
-  return r >= 0 && r < matrix.length && c >= 0 && c < matrix[r]!.length;
-}
-
 function countAtNeighbors(matrix: readonly string[][], r: number, c: number): number {
   return NEIGHBOR_OFFSETS.reduce((count, [dr, dc]) => {
     const nr = r + dr;
     const nc = c + dc;
-    return count + (isValidPosition(matrix, nr, nc) && matrix[nr]![nc] === '@' ? 1 : 0);
+    return count + (inBounds(matrix, [nr, nc]) && matrix[nr]![nc] === '@' ? 1 : 0);
   }, 0);
 }
 

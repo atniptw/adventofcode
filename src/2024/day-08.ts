@@ -1,6 +1,4 @@
-import { getOrThrow } from '../utils/index.js';
-
-type Point = [number, number];
+import { getOrThrow, inBounds, type Point } from '../utils/index.js';
 
 function findAntennas(input: string[]): Map<string, Point[]> {
   const frequencies = new Map<string, Point[]>();
@@ -16,10 +14,6 @@ function findAntennas(input: string[]): Map<string, Point[]> {
   }
 
   return frequencies;
-}
-
-function inBounds(map: string[], [r, c]: Point): boolean {
-  return r >= 0 && c >= 0 && r < map.length && c < getOrThrow(map[r]).length;
 }
 
 function walk(map: string[], [r, c]: Point, dr: number, dc: number): Point[] {

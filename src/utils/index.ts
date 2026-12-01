@@ -1,5 +1,6 @@
 export * from './parsing.js';
 export * from './math.js';
+export * from './grid.js';
 
 // Helpers to reduce repetitive undefined checks
 export function getOrThrow<T>(value: T | undefined | null, message?: string): NonNullable<T> {
