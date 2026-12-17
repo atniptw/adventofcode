@@ -1,4 +1,7 @@
-import { getOrThrow } from '../utils/index.js';
+import { getOrThrow, sum } from '../utils/index.js';
+
+const MAX_PRESSES = 3;
+const DISPLAY_MAX = 9999;
 
 export type Button = (value: number) => number;
 
@@ -26,9 +29,8 @@ export function parseButton(label: string): Button {
     const from = getOrThrow(a);
     const to = getOrThrow(b);
     return (value) => Number(`${value}`.replaceAll(from, to));
-  } else {
-    return (value) => (value === 0 ? Number(rest) : Number(`${value}${rest}`));
   }
+  return (value) => (value === 0 ? Number(rest) : Number(`${value}${rest}`));
 }
 
 export function parseButtons(line: string): Button[] {
@@ -65,13 +67,11 @@ export function reachable(buttons: Button[], presses: number): number[] {
 
 export function part1(input: string[]): number {
   const line = input[0] ?? '';
-  return reachable(parseButtons(line), 3).reduce((p, c) => p + c, 0);
+  return sum(reachable(parseButtons(line), MAX_PRESSES));
 }
 
 export function part2(input: string[]): number {
   const line = input[0] ?? '';
-  return reachable(
-    parseButtons(line).map((button) => capped(button, 9999)),
-    Infinity
-  ).reduce((p, c) => p + c, 0);
+  const cappedButtons = parseButtons(line).map((button) => capped(button, DISPLAY_MAX));
+  return sum(reachable(cappedButtons, Infinity));
 }
