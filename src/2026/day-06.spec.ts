@@ -1,4 +1,4 @@
-import { findCenter, layout, parseWires, part1, place } from './day-06.js';
+import { findCenter, findTransform, layout, parseWires, part1, part2 } from './day-06.js';
 import type { Point } from './day-06.js';
 
 // Example instruction manual from the puzzle text:
@@ -99,6 +99,25 @@ const GRID_7X7 = [
   '82-268,33,389,422',
 ];
 
+/**
+ * Manual for a size x size grid whose lowest coordinates are `origin`, with the given lights
+ * at the given "x,y" points and filler IDs (10000 and up) everywhere else.
+ */
+function buildManual(origin: Point, size: number, lights: Record<string, number>): string[] {
+  const idAt = (dx: number, dy: number): number =>
+    lights[`${origin[0] + dx},${origin[1] + dy}`] ?? 10000 + dx * size + dy;
+  const lines: string[] = [];
+  for (let dx = 0; dx < size; dx++) {
+    for (let dy = 0; dy < size; dy++) {
+      const neighbours: number[] = [];
+      if (dx + 1 < size) neighbours.push(idAt(dx + 1, dy));
+      if (dy + 1 < size) neighbours.push(idAt(dx, dy + 1));
+      if (neighbours.length > 0) lines.push(`${idAt(dx, dy)}-${neighbours.join(',')}`);
+    }
+  }
+  return lines;
+}
+
 /** Each light's neighbours as a sorted list, so the graph can be compared with toEqual. */
 function sortedNeighbours(graph: Map<number, Set<number>>): Record<number, number[]> {
   return Object.fromEntries(
@@ -109,6 +128,13 @@ function sortedNeighbours(graph: Map<number, Set<number>>): Record<number, numbe
 /** Each light's point as "x,y", so placements can be compared with toEqual. */
 function asCoords(points: Map<number, Point>): Record<number, string> {
   return Object.fromEntries([...points].map(([light, [x, y]]) => [light, `${x},${y}`]));
+}
+
+/** Lays out the grid, then moves every light with the transform found from the anchors. */
+function transformAll(input: string[], anchors: Map<number, Point>): Map<number, Point> {
+  const points = layout(parseWires(input));
+  const transform = findTransform(points, anchors);
+  return new Map([...points].map(([light, point]) => [light, transform(point)]));
 }
 
 /**
@@ -254,16 +280,16 @@ describe('Day 06', () => {
     });
   });
 
-  // Every light's final point once the grid is rotated/flipped and shifted so each
-  // anchor light lands on its given point.
-  describe('place', () => {
+  // The function that rotates/flips and shifts a layout point to its final point, chosen so
+  // each anchor light lands on its given point. Checked by applying it to every light.
+  describe('findTransform', () => {
     test("EXAMPLE with the puzzle's example anchors", () => {
       const anchors = new Map<number, Point>([
         [1, [11, 20]],
         [2, [10, 22]],
         [3, [12, 20]],
       ]);
-      expect(asCoords(place(parseWires(EXAMPLE), anchors))).toEqual({
+      expect(asCoords(transformAll(EXAMPLE, anchors))).toEqual({
         1: '11,20',
         2: '10,22',
         3: '12,20',
@@ -283,7 +309,7 @@ describe('Day 06', () => {
         [11, [7, 7]],
         [40, [5, 5]],
       ]);
-      expect(asCoords(place(parseWires(BOTH_ENDS_3X3), anchors))).toEqual({
+      expect(asCoords(transformAll(BOTH_ENDS_3X3, anchors))).toEqual({
         8: '5,7',
         11: '7,7',
         12: '6,7',
@@ -303,7 +329,7 @@ describe('Day 06', () => {
         [127, [39, 57]],
         [25, [37, 59]],
       ]);
-      expect(asCoords(place(parseWires(GRID_5X5), anchors))).toEqual({
+      expect(asCoords(transformAll(GRID_5X5, anchors))).toEqual({
         8: '37,57',
         17: '39,60',
         25: '37,59',
@@ -339,7 +365,7 @@ describe('Day 06', () => {
         [7, [2, 11]],
         [344, [-2, 15]],
       ]);
-      expect(asCoords(place(parseWires(GRID_7X7), anchors))).toEqual({
+      expect(asCoords(transformAll(GRID_7X7, anchors))).toEqual({
         7: '2,11',
         8: '-3,15',
         16: '0,16',
@@ -392,24 +418,52 @@ describe('Day 06', () => {
       });
     });
 
-    test('does not mutate the wires or the anchors', () => {
-      const wires = parseWires(EXAMPLE);
+    test('does not mutate the points or the anchors', () => {
+      const points = layout(parseWires(EXAMPLE));
       const anchors = new Map<number, Point>([
         [1, [11, 20]],
         [2, [10, 22]],
         [3, [12, 20]],
       ]);
-      const wiresBefore = sortedNeighbours(wires);
+      const pointsBefore = asCoords(points);
       const anchorsBefore = asCoords(anchors);
-      place(wires, anchors);
-      expect(sortedNeighbours(wires)).toEqual(wiresBefore);
+      findTransform(points, anchors)([0, 0]);
+      expect(asCoords(points)).toEqual(pointsBefore);
       expect(asCoords(anchors)).toEqual(anchorsBefore);
     });
   });
 
   // "x,y" of light 2026, using the puzzle's anchors for lights 1, 2 and 3. The anchors are
-  // ~30 apart, so no small grid can hold them: this is checked by submitting the real answer.
+  // ~30 apart, so these grids are generated with every light already at its final point.
   describe('part2', () => {
-    test.todo('needs a 30x30+ grid containing lights 1, 2, 3 and 2026');
+    const ANCHOR_LIGHTS = { '47,30': 1, '29,59': 2, '56,35': 3 };
+
+    test.each([
+      { name: '31x31', origin: [29, 30] as Point, size: 31, reversed: false, expected: '33,41' },
+      {
+        name: '31x31, lines reversed',
+        origin: [29, 30] as Point,
+        size: 31,
+        reversed: true,
+        expected: '33,41',
+      },
+      {
+        name: '61x61 with a negative point',
+        origin: [18, -1] as Point,
+        size: 61,
+        reversed: false,
+        expected: '70,-1',
+      },
+    ])('$name -> $expected', ({ origin, size, reversed, expected }) => {
+      const manual = buildManual(origin, size, { ...ANCHOR_LIGHTS, [expected]: 2026 });
+      expect(part2(reversed ? manual.toReversed() : manual)).toBe(expected);
+    });
+
+    test('does not mutate the input', () => {
+      const input = buildManual([29, 30], 31, { ...ANCHOR_LIGHTS, '33,41': 2026 });
+      const before = [...input];
+      part2(input);
+      expect(input).toEqual(before);
+    });
   });
 });
