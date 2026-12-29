@@ -109,19 +109,19 @@ function buildManual(origin: Point, size: number, lights: Record<string, number>
   const lines: string[] = [];
   for (let dx = 0; dx < size; dx++) {
     for (let dy = 0; dy < size; dy++) {
-      const neighbours: number[] = [];
-      if (dx + 1 < size) neighbours.push(idAt(dx + 1, dy));
-      if (dy + 1 < size) neighbours.push(idAt(dx, dy + 1));
-      if (neighbours.length > 0) lines.push(`${idAt(dx, dy)}-${neighbours.join(',')}`);
+      const neighbors: number[] = [];
+      if (dx + 1 < size) neighbors.push(idAt(dx + 1, dy));
+      if (dy + 1 < size) neighbors.push(idAt(dx, dy + 1));
+      if (neighbors.length > 0) lines.push(`${idAt(dx, dy)}-${neighbors.join(',')}`);
     }
   }
   return lines;
 }
 
-/** Each light's neighbours as a sorted list, so the graph can be compared with toEqual. */
-function sortedNeighbours(graph: Map<number, Set<number>>): Record<number, number[]> {
+/** Each light's neighbors as a sorted list, so the graph can be compared with toEqual. */
+function sortedNeighbors(graph: Map<number, Set<number>>): Record<number, number[]> {
   return Object.fromEntries(
-    [...graph].map(([light, neighbours]) => [light, [...neighbours].sort((a, b) => a - b)])
+    [...graph].map(([light, neighbors]) => [light, [...neighbors].sort((a, b) => a - b)])
   );
 }
 
@@ -154,12 +154,12 @@ function layoutProblems(wires: Map<number, Set<number>>, points: Map<number, Poi
     if (r < 0 || r >= n || c < 0 || c >= n)
       problems.push(`${light} at ${r},${c} is outside the grid`);
   }
-  for (const [light, neighbours] of wires) {
+  for (const [light, neighbors] of wires) {
     const [r1, c1] = points.get(light) ?? [NaN, NaN];
-    for (const neighbour of neighbours) {
-      const [r2, c2] = points.get(neighbour) ?? [NaN, NaN];
+    for (const neighbor of neighbors) {
+      const [r2, c2] = points.get(neighbor) ?? [NaN, NaN];
       if (Math.abs(r1 - r2) + Math.abs(c1 - c2) !== 1) {
-        problems.push(`wire ${light}-${neighbour} is not one step long`);
+        problems.push(`wire ${light}-${neighbor} is not one step long`);
       }
     }
   }
@@ -171,7 +171,7 @@ describe('Day 06', () => {
   // so a light that only ever appears after the dash still gets an entry.
   describe('parseWires', () => {
     test('EXAMPLE', () => {
-      expect(sortedNeighbours(parseWires(EXAMPLE))).toEqual({
+      expect(sortedNeighbors(parseWires(EXAMPLE))).toEqual({
         1: [3, 4, 6],
         2: [5, 9],
         3: [1, 8],
@@ -185,13 +185,13 @@ describe('Day 06', () => {
     });
 
     test('ignores a trailing blank line', () => {
-      expect(sortedNeighbours(parseWires([...EXAMPLE, '']))).toEqual(
-        sortedNeighbours(parseWires(EXAMPLE))
+      expect(sortedNeighbors(parseWires([...EXAMPLE, '']))).toEqual(
+        sortedNeighbors(parseWires(EXAMPLE))
       );
     });
 
     test('a connection listed from both ends is stored once', () => {
-      expect(sortedNeighbours(parseWires(BOTH_ENDS_3X3))).toEqual({
+      expect(sortedNeighbors(parseWires(BOTH_ENDS_3X3))).toEqual({
         8: [12, 47],
         11: [12, 86],
         12: [8, 11, 22],
@@ -231,9 +231,9 @@ describe('Day 06', () => {
     // Peeling removes lights; it must work on a copy, not the caller's map.
     test('does not mutate the wires', () => {
       const wires = parseWires(GRID_5X5);
-      const before = sortedNeighbours(wires);
+      const before = sortedNeighbors(wires);
       findCenter(wires);
-      expect(sortedNeighbours(wires)).toEqual(before);
+      expect(sortedNeighbors(wires)).toEqual(before);
     });
   });
 
@@ -274,9 +274,9 @@ describe('Day 06', () => {
 
     test('does not mutate the wires', () => {
       const wires = parseWires(GRID_5X5);
-      const before = sortedNeighbours(wires);
+      const before = sortedNeighbors(wires);
       layout(wires);
-      expect(sortedNeighbours(wires)).toEqual(before);
+      expect(sortedNeighbors(wires)).toEqual(before);
     });
   });
 

@@ -23,22 +23,18 @@ export function parseWires(input: string[]): Map<number, Set<number>> {
 }
 
 export function findCenter(wires: Map<number, Set<number>>): number {
-  const remaining = new Map([...wires].map(([light, neighbours]) => [light, new Set(neighbours)]));
+  const remaining = new Map([...wires].map(([light, neighbors]) => [light, new Set(neighbors)]));
 
   const disconnect = (light: number): void => {
-    for (const neighbour of remaining.get(light) ?? []) {
-      remaining.get(neighbour)?.delete(light);
+    for (const neighbor of remaining.get(light) ?? []) {
+      remaining.get(neighbor)?.delete(light);
     }
     remaining.delete(light);
   };
 
   while (remaining.size > 1) {
-    remaining
-      .entries()
-      .filter(([_, neighbors]) => neighbors.size < 4)
-      .map(([light]) => light)
-      .toArray()
-      .forEach((light) => disconnect(light));
+    const outer = [...remaining].filter(([, neighbors]) => neighbors.size < 4);
+    for (const [light] of outer) disconnect(light);
   }
 
   return getOrThrow(remaining.keys().next().value);
